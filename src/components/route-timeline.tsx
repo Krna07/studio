@@ -20,6 +20,7 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
   const [bus, setBus] = useState(initialBus);
   const [progress, setProgress] = useState(0); // 0 to 1, progress between stops
   const animationFrameId = useRef<number>();
+  const [eta, setEta] = useState<Date | null>(null);
 
   useEffect(() => {
     let lastUpdateTime = performance.now();
@@ -34,6 +35,11 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
       const progressPercentage = Math.min(currentProgress / journeyTimeBetweenStops, 1);
       
       setProgress(progressPercentage);
+      
+      // Calculate ETA based on progress and remaining journey time
+      const remainingTime = (1 - progressPercentage) * journeyTimeBetweenStops;
+      setEta(addMinutes(new Date(), remainingTime / 1000 / 60));
+
 
       if (progressPercentage >= 1) {
         currentProgress = 0;
@@ -86,16 +92,9 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
       return { text: `Delayed by ${diff} min`, color: 'text-destructive', icon: <AlertCircle className="w-3.5 h-3.5" /> };
     }
     if (index === bus.stopIndex) {
-        const fromStop = route.stops[index-1];
-        const toStop = route.stops[index];
-        if(!fromStop || !toStop) return null;
-        
-        const scheduledFrom = timeToDate(fromStop.scheduledDepartureTime);
-        const scheduledTo = timeToDate(toStop.scheduledArrivalTime);
-        const travelDuration = differenceInMinutes(scheduledTo, scheduledFrom);
-        const eta = addMinutes(new Date(), (1-progress) * travelDuration);
-
-        return { text: `ETA: ${format(eta, 'hh:mm a')}`, color: 'text-blue-400', icon: <Clock className="w-3.5 h-3.5" /> };
+        if (eta) {
+            return { text: `ETA: ${format(eta, 'hh:mm a')}`, color: 'text-blue-400', icon: <Clock className="w-3.5 h-3.5" /> };
+        }
     }
     return null;
   };
