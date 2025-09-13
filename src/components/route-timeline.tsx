@@ -48,23 +48,34 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
       
       const distanceBetweenStopsKm = (nextStop.distanceFromStart || 0) - (lastStop.distanceFromStart || 0);
       
-      // Time in hours to travel between stops at average speed, then convert to ms
-      const journeyTimeBetweenStops = (distanceBetweenStopsKm / averageSpeedKmh) * 3600 * 1000;
+      if (distanceBetweenStopsKm <= 0) {
+        // Prevent division by zero and handle cases with no distance
+        setProgress(1);
+      } else {
+        // Time in hours to travel between stops at average speed, then convert to ms
+        const journeyTimeBetweenStops = (distanceBetweenStopsKm / averageSpeedKmh) * 3600 * 1000;
 
-      currentProgress += deltaTime;
-      const progressPercentage = Math.min(currentProgress / journeyTimeBetweenStops, 1);
-      
-      setProgress(progressPercentage);
-      
-      // Fluctuate speed for realism
-      const currentSpeedKmh = averageSpeedKmh + (Math.sin(timestamp / 2000) * 10);
-      setSpeed(Math.max(0, Math.round(currentSpeedKmh)));
+        currentProgress += deltaTime;
+        const progressPercentage = Math.min(currentProgress / journeyTimeBetweenStops, 1);
+        
+        setProgress(progressPercentage);
+        
+        // Fluctuate speed for realism
+        const currentSpeedKmh = averageSpeedKmh + (Math.sin(timestamp / 2000) * 10);
+        setSpeed(Math.max(0, Math.round(currentSpeedKmh)));
 
-      const remainingDistanceKm = distanceBetweenStopsKm * (1 - progressPercentage);
-      const remainingTimeSeconds = (remainingDistanceKm / currentSpeedKmh) * 3600;
-      setEta(addMinutes(new Date(), remainingTimeSeconds / 60));
+        const remainingDistanceKm = distanceBetweenStopsKm * (1 - progressPercentage);
 
-      if (progressPercentage >= 1) {
+        if (currentSpeedKmh > 0) {
+          const remainingTimeHours = remainingDistanceKm / currentSpeedKmh;
+          const remainingTimeMinutes = remainingTimeHours * 60;
+          setEta(addMinutes(new Date(), remainingTimeMinutes));
+        } else {
+          setEta(null);
+        }
+      }
+
+      if (progress >= 1) {
         currentProgress = 0;
         setSpeed(0);
         setBus(prevBus => {
@@ -99,7 +110,7 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
         cancelAnimationFrame(animationFrameId.current);
       }
     };
-  }, [route.stops, bus.stopIndex]);
+  }, [route.stops, bus.stopIndex, progress]);
 
   const lastPassedStopIndex = bus.stopIndex - 1;
   const busPosition = (lastPassedStopIndex) * STOP_ITEM_HEIGHT + (STOP_ITEM_HEIGHT * progress);
