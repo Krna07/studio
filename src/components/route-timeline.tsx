@@ -14,7 +14,10 @@ interface RouteTimelineProps {
 
 const STOP_ITEM_HEIGHT = 112; // height of each stop item in pixels
 
-const timeToDate = (timeString: string) => parse(timeString, 'hh:mm a', new Date());
+const timeToDate = (timeString: string) => {
+  if (!timeString) return new Date();
+  return parse(timeString, 'hh:mm a', new Date());
+};
 
 export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
   const [bus, setBus] = useState(initialBus);
@@ -29,11 +32,15 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
     journeyProgressRef.current = { lastUpdateTime: performance.now(), journeyTimeElapsed: 0 };
     setBus(initialBus);
     setProgress(0);
+    if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+    animationFrameId.current = requestAnimationFrame(animate);
+    
+    // an empty function is returned here because the animate function is defined below, which is not in scope.
+    // The cleanup is handled in the main useEffect return.
   }, [route, initialBus]);
 
 
-  useEffect(() => {
-    const animate = (timestamp: number) => {
+  const animate = (timestamp: number) => {
       const { lastUpdateTime, journeyTimeElapsed } = journeyProgressRef.current;
       const deltaTime = timestamp - lastUpdateTime;
       journeyProgressRef.current.lastUpdateTime = timestamp;
@@ -43,6 +50,7 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
 
       if (currentStopIndex >= route.stops.length || lastStopIndex < 0) {
         setSpeed(0);
+        if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
         return; // End of route
       }
       
@@ -86,11 +94,13 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
               const nextStopIndex = (prevBus.stopIndex + 1);
               if (nextStopIndex < route.stops.length) {
                 const newlyArrivedStop = route.stops[prevBus.stopIndex];
-                const scheduledArrival = timeToDate(newlyArrivedStop.scheduledArrivalTime);
-                // Simulate delay/early arrival
-                const delay = Math.random() > 0.7 ? Math.floor(Math.random() * 5) : -Math.floor(Math.random() * 2); 
-                const actualArrival = addMinutes(scheduledArrival, delay);
-                newlyArrivedStop.actualArrivalTime = format(actualArrival, 'hh:mm a');
+                if (newlyArrivedStop) {
+                    const scheduledArrival = timeToDate(newlyArrivedStop.scheduledArrivalTime);
+                    // Simulate delay/early arrival
+                    const delay = Math.random() > 0.7 ? Math.floor(Math.random() * 5) : -Math.floor(Math.random() * 2); 
+                    const actualArrival = addMinutes(scheduledArrival, delay);
+                    newlyArrivedStop.actualArrivalTime = format(actualArrival, 'hh:mm a');
+                }
                 
                 return { ...prevBus, stopIndex: nextStopIndex };
               }
@@ -105,6 +115,9 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
       animationFrameId.current = requestAnimationFrame(animate);
     };
 
+  useEffect(() => {
+    // This effect now correctly depends on `bus` and will re-run `animate`
+    if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
     animationFrameId.current = requestAnimationFrame(animate);
 
     return () => {
@@ -154,7 +167,7 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
         {route.stops.map((stop, index) => {
           const status = getStatus(stop, index);
           const hasPassed = index < bus.stopIndex;
-          const distance = stop.distanceFromStart !== undefined && index > 0 
+          const distance = stop.distanceFromStart !== undefined && index > 0 && route.stops[index-1]
             ? (stop.distanceFromStart - (route.stops[index-1].distanceFromStart || 0)).toFixed(1)
             : null;
           
@@ -208,7 +221,7 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
             <CardContent className="p-4">
                 <div className="flex justify-between items-center">
                     <p className="text-center text-sm">
-                        En route to <span className="font-bold">{route.stops[bus.stopIndex].name}</span>.
+                        En route to <span className="font-bold">{route.stops[bus.stopIndex]?.name || 'destination'}</span>.
                     </p>
                     <div className="flex items-center gap-2 text-sm font-semibold">
                         <Gauge className="w-4 h-4 text-primary" />
