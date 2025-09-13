@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Route, Bus as BusType, BusStop } from '@/lib/types';
 import { Bus as BusIcon, MapPin, Plus, Minus, Route as RouteIcon } from 'lucide-react';
 import { Button } from './ui/button';
@@ -12,44 +12,60 @@ interface BusMapProps {
 
 export function BusMap({ route }: BusMapProps) {
   const [simulatedBuses, setSimulatedBuses] = useState<BusType[]>(route?.buses || []);
+  const animationFrameId = useRef<number>();
 
   useEffect(() => {
     setSimulatedBuses(route?.buses || []);
     
-    if (!route) return;
+    if (!route) {
+        if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+        return;
+    };
 
-    const interval = setInterval(() => {
-      setSimulatedBuses(prevBuses => 
-        prevBuses.map(bus => {
-          if (!route.stops || route.stops.length === 0) return bus;
+    let lastUpdateTime = performance.now();
 
-          // Find the next stop in the sequence
-          let currentStopIndex = route.stops.findIndex(s => s.id === bus.lastStopId);
-          if (currentStopIndex === -1) currentStopIndex = 0; // Default to first stop if not found
-          
-          const nextStopIndex = (currentStopIndex + 1) % route.stops.length;
-          const nextStop = route.stops[nextStopIndex];
-          
-          const dx = nextStop.position.x - bus.position.x;
-          const dy = nextStop.position.y - bus.position.y;
-          const distance = Math.sqrt(dx*dx + dy*dy);
+    const animate = (timestamp: number) => {
+        const deltaTime = timestamp - lastUpdateTime;
+        lastUpdateTime = timestamp;
 
-          if (distance < 2) {
-            // Arrived at stop, move to next
-            return { ...bus, lastStopId: nextStop.id, position: nextStop.position, stopIndex: nextStopIndex + 1 };
-          }
+        setSimulatedBuses(prevBuses => 
+            prevBuses.map(bus => {
+                if (!route.stops || route.stops.length === 0) return bus;
 
-          // Move towards next stop
-          const speed = 1; // Adjust for simulation speed
-          const newX = bus.position.x + (dx / distance) * speed;
-          const newY = bus.position.y + (dy / distance) * speed;
-          
-          return { ...bus, position: { x: newX, y: newY } };
-        })
-      );
-    }, 1000);
+                let currentStopIndex = bus.stopIndex;
+                if(currentStopIndex >= route.stops.length) currentStopIndex = 0;
 
-    return () => clearInterval(interval);
+                const nextStopIndex = currentStopIndex;
+                const nextStop = route.stops[nextStopIndex];
+                
+                const lastStopIndex = (currentStopIndex - 1 + route.stops.length) % route.stops.length;
+                const lastStop = route.stops[lastStopIndex];
+                
+                const dx = nextStop.position.x - bus.position.x;
+                const dy = nextStop.position.y - bus.position.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < 0.5) {
+                    return { ...bus, stopIndex: (nextStopIndex + 1) % route.stops.length, position: nextStop.position };
+                }
+
+                // Move towards next stop
+                const speed = 0.01; // pixels per millisecond
+                const moveDistance = speed * deltaTime;
+                const newX = bus.position.x + (dx / distance) * moveDistance;
+                const newY = bus.position.y + (dy / distance) * moveDistance;
+                
+                return { ...bus, position: { x: newX, y: newY } };
+            })
+        );
+        animationFrameId.current = requestAnimationFrame(animate);
+    };
+
+    animationFrameId.current = requestAnimationFrame(animate);
+
+    return () => {
+        if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+    }
   }, [route]);
 
   return (
@@ -105,8 +121,12 @@ export function BusMap({ route }: BusMapProps) {
             <Tooltip key={bus.id}>
               <TooltipTrigger asChild>
                 <div
-                  className="absolute transform -translate-x-1/2 -translate-y-1/2 transition-all duration-1000 linear"
-                  style={{ left: `${bus.position.x}%`, top: `${bus.position.y}%` }}
+                  className="absolute transform -translate-x-1/2 -translate-y-1/2"
+                  style={{ 
+                      left: `${bus.position.x}%`, 
+                      top: `${bus.position.y}%`,
+                      transition: 'left 1s linear, top 1s linear'
+                  }}
                 >
                     <div className="relative">
                         <BusIcon className="w-8 h-8 text-accent-foreground fill-accent transition-transform duration-300 hover:scale-110" />
