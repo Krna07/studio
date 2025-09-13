@@ -12,6 +12,7 @@ export interface Bus {
   passengers: number;
   position: { x: number; y: number };
   stopIndex: number; // index of the next stop in the route's stops array
+  lastStopId: string; // id of the last stop the bus was at
   currentLocation: {
     latitude: number;
     longitude: number;
@@ -21,6 +22,8 @@ export interface Bus {
 export interface Route {
   id: string;
   name: string;
+  from: string;
+  to: string;
   stops: BusStop[];
   buses: Bus[];
 }

@@ -5,6 +5,8 @@ import { Separator } from '@/components/ui/separator';
 import { Bus, Clock, MapPin, Route as RouteIcon } from 'lucide-react';
 import { BusInfoCard } from './bus-info-card';
 import { DelayPredictionDialog } from './delay-prediction-dialog';
+import Link from 'next/link';
+import { Button } from './ui/button';
 
 interface RouteDetailsProps {
   selectedRoute: Route | null;
@@ -55,7 +57,14 @@ export function RouteDetails({ selectedRoute, allRoutes, onSelectRoute }: RouteD
               <div className="space-y-3">
                 {selectedRoute.buses.length > 0 ? (
                   selectedRoute.buses.map((bus) => (
-                    <BusInfoCard key={bus.id} bus={bus} route={selectedRoute} />
+                    <div key={bus.id} className="flex items-center gap-2">
+                        <div className="flex-grow">
+                            <BusInfoCard bus={bus} route={selectedRoute} />
+                        </div>
+                        <Button asChild>
+                            <Link href={`/track/${bus.id}`}>Track</Link>
+                        </Button>
+                    </div>
                   ))
                 ) : (
                   <p className="text-sm text-muted-foreground">No active buses on this route currently.</p>

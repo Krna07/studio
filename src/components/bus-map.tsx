@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import type { Route, Bus, BusStop } from '@/lib/types';
-import { Bus as BusIcon, MapPin, Plus, Minus } from 'lucide-react';
+import type { Route, Bus as BusType, BusStop } from '@/lib/types';
+import { Bus as BusIcon, MapPin, Plus, Minus, Route as RouteIcon } from 'lucide-react';
 import { Button } from './ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
@@ -11,7 +11,7 @@ interface BusMapProps {
 }
 
 export function BusMap({ route }: BusMapProps) {
-  const [simulatedBuses, setSimulatedBuses] = useState<Bus[]>(route?.buses || []);
+  const [simulatedBuses, setSimulatedBuses] = useState<BusType[]>(route?.buses || []);
 
   useEffect(() => {
     setSimulatedBuses(route?.buses || []);
@@ -23,7 +23,11 @@ export function BusMap({ route }: BusMapProps) {
         prevBuses.map(bus => {
           if (!route.stops || route.stops.length === 0) return bus;
 
-          const nextStopIndex = bus.stopIndex % route.stops.length;
+          // Find the next stop in the sequence
+          let currentStopIndex = route.stops.findIndex(s => s.id === bus.lastStopId);
+          if (currentStopIndex === -1) currentStopIndex = 0; // Default to first stop if not found
+          
+          const nextStopIndex = (currentStopIndex + 1) % route.stops.length;
           const nextStop = route.stops[nextStopIndex];
           
           const dx = nextStop.position.x - bus.position.x;
@@ -32,12 +36,13 @@ export function BusMap({ route }: BusMapProps) {
 
           if (distance < 2) {
             // Arrived at stop, move to next
-            return { ...bus, stopIndex: (bus.stopIndex + 1) % route.stops.length, position: nextStop.position };
+            return { ...bus, lastStopId: nextStop.id, position: nextStop.position, stopIndex: nextStopIndex + 1 };
           }
 
           // Move towards next stop
-          const newX = bus.position.x + dx / distance;
-          const newY = bus.position.y + dy / distance;
+          const speed = 1; // Adjust for simulation speed
+          const newX = bus.position.x + (dx / distance) * speed;
+          const newY = bus.position.y + (dy / distance) * speed;
           
           return { ...bus, position: { x: newX, y: newY } };
         })
@@ -62,7 +67,6 @@ export function BusMap({ route }: BusMapProps) {
             route.stops.map((stop, index) => {
               // Draw route path segments
               const nextStop = route.stops[(index + 1) % route.stops.length];
-              if(index === route.stops.length -1) return null; // Don't draw from last to first
               const dx = nextStop.position.x - stop.position.x;
               const dy = nextStop.position.y - stop.position.y;
               const distance = Math.sqrt(dx * dx + dy * dy);

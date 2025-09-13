@@ -1,6 +1,5 @@
-import { Dashboard } from "@/components/dashboard";
-import { routes } from "@/lib/data";
+import { RouteSearch } from "@/components/route-search";
 
 export default function Home() {
-  return <Dashboard initialRoutes={routes} />;
+  return <RouteSearch />;
 }

@@ -5,6 +5,9 @@ import { Header } from '@/components/header';
 import { BusMap } from '@/components/bus-map';
 import { RouteDetails } from '@/components/route-details';
 import type { Route } from '@/lib/types';
+import { routes as allRoutes } from '@/lib/data';
+import { RouteSearch } from './route-search';
+import { RouteSearchResults } from './route-search-results';
 
 interface DashboardProps {
   initialRoutes: Route[];
