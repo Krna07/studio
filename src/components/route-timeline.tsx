@@ -78,6 +78,7 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
       if (progress >= 1) {
         currentProgress = 0;
         setSpeed(0);
+        setProgress(0); // Reset progress for the next leg
         setBus(prevBus => {
             const nextStopIndex = (prevBus.stopIndex + 1);
             if (nextStopIndex < route.stops.length) {
@@ -110,7 +111,7 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
         cancelAnimationFrame(animationFrameId.current);
       }
     };
-  }, [route.stops, bus.stopIndex, progress]);
+  }, [route.stops, bus, progress]);
 
   const lastPassedStopIndex = bus.stopIndex - 1;
   const busPosition = (lastPassedStopIndex) * STOP_ITEM_HEIGHT + (STOP_ITEM_HEIGHT * progress);
