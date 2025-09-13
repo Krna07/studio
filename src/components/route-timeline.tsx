@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import type { Route, Bus, BusStop } from '@/lib/types';
-import { Bus as BusIcon, Clock, CheckCircle, AlertCircle } from 'lucide-react';
+import { Bus as BusIcon, Clock, CheckCircle, AlertCircle, Gauge } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { differenceInMinutes, parse, format, addMinutes } from 'date-fns';
@@ -21,11 +21,13 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
   const [progress, setProgress] = useState(0); // 0 to 1, progress between stops
   const animationFrameId = useRef<number>();
   const [eta, setEta] = useState<Date | null>(null);
+  const [speed, setSpeed] = useState(0); // in km/h
 
   useEffect(() => {
     let lastUpdateTime = performance.now();
     let currentProgress = 0;
     const journeyTimeBetweenStops = 10000; // 10 seconds for simulation
+    const distanceBetweenStopsKm = 2; // Simulated distance in km
 
     const animate = (timestamp: number) => {
       const deltaTime = timestamp - lastUpdateTime;
@@ -36,13 +38,18 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
       
       setProgress(progressPercentage);
       
-      // Calculate ETA based on progress and remaining journey time
-      const remainingTime = (1 - progressPercentage) * journeyTimeBetweenStops;
-      setEta(addMinutes(new Date(), remainingTime / 1000 / 60));
+      const journeyTimeSeconds = journeyTimeBetweenStops / 1000;
+      const currentSpeedKmh = (distanceBetweenStopsKm / journeyTimeSeconds) * 3600;
+      setSpeed(Math.round(currentSpeedKmh));
+
+      const remainingDistanceKm = distanceBetweenStopsKm * (1 - progressPercentage);
+      const remainingTimeSeconds = (remainingDistanceKm / currentSpeedKmh) * 3600;
+      setEta(addMinutes(new Date(), remainingTimeSeconds / 60));
 
 
       if (progressPercentage >= 1) {
         currentProgress = 0;
+        setSpeed(0);
         setBus(prevBus => {
             const nextStopIndex = (prevBus.stopIndex + 1);
             if (nextStopIndex < route.stops.length) {
@@ -159,9 +166,15 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
        {bus.stopIndex < route.stops.length ? (
          <Card className="mt-6 sticky bottom-4">
             <CardContent className="p-4">
-                 <p className="text-center text-sm">
-                    En route to <span className="font-bold">{route.stops[bus.stopIndex].name}</span>.
-                </p>
+                <div className="flex justify-between items-center">
+                    <p className="text-center text-sm">
+                        En route to <span className="font-bold">{route.stops[bus.stopIndex].name}</span>.
+                    </p>
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                        <Gauge className="w-4 h-4 text-primary" />
+                        <span>{speed} km/h</span>
+                    </div>
+                </div>
             </CardContent>
              <CardFooter className="p-2 bg-muted/50">
                 <p className="text-xs text-muted-foreground text-center w-full">Updated just now</p>
