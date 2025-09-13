@@ -1,22 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { Header } from '@/components/header';
-import { BusMap } from '@/components/bus-map';
-import { RouteDetails } from '@/components/route-details';
 import { routes } from '@/lib/data';
 import type { Route, Bus } from '@/lib/types';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bus as BusIcon, MapPin, Clock } from 'lucide-react';
-import { Separator } from '@/components/ui/separator';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Bus as BusIcon, AlertCircle, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { RouteTimeline } from '@/components/route-timeline';
 
 export default function TrackPage() {
   const params = useParams();
-  const busId = params.busId;
+  const busId = params.busId as string;
 
   const [route, setRoute] = useState<Route | null>(null);
   const [bus, setBus] = useState<Bus | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (busId) {
@@ -29,9 +30,10 @@ export default function TrackPage() {
         }
       }
     }
+    setLoading(false);
   }, [busId]);
 
-  if (!route || !bus) {
+  if (loading) {
     return (
       <div className="flex flex-col h-screen bg-background font-body">
         <Header />
@@ -42,57 +44,54 @@ export default function TrackPage() {
     );
   }
 
-  const currentStopIndex = bus.stopIndex > 0 ? bus.stopIndex - 1 : 0;
-  const nextStopIndex = bus.stopIndex;
-  const nextStop = route.stops[nextStopIndex];
-  const previousStop = route.stops[currentStopIndex];
-
+  if (!route || !bus) {
+    return (
+      <div className="flex flex-col h-screen bg-background font-body">
+        <Header />
+        <main className="flex-1 flex items-center justify-center p-4">
+          <Card className="max-w-md w-full">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertCircle className="text-destructive" /> Error
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p>Bus not found. The bus ID may be incorrect or the bus might no longer be in service.</p>
+            </CardContent>
+            <CardFooter>
+                 <Button asChild variant="outline">
+                    <Link href="/">
+                        <ArrowLeft className="mr-2" />
+                        Back to Search
+                    </Link>
+                </Button>
+            </CardFooter>
+          </Card>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-screen bg-background font-body">
       <Header />
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 overflow-hidden">
-        <aside className="col-span-1 border-r border-border overflow-y-auto p-4 flex flex-col gap-4">
-            <Card>
+      <main className="flex-1 overflow-y-auto p-4 md:p-6">
+        <div className="max-w-2xl mx-auto">
+            <Card className="mb-6">
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <BusIcon className="text-primary" /> {bus.name}
+                    <CardTitle className="flex items-center gap-3">
+                        <div className="p-3 bg-primary/10 rounded-lg">
+                           <BusIcon className="w-6 h-6 text-primary" />
+                        </div>
+                        <div>
+                            <p className="text-2xl font-bold">{bus.name}</p>
+                            <p className="text-base font-medium text-muted-foreground">{route.name}</p>
+                        </div>
                     </CardTitle>
                 </CardHeader>
-                <CardContent>
-                    <div className="text-sm space-y-2">
-                       <p>Route: <span className="font-semibold">{route.name}</span></p>
-                        {previousStop && <p>Just left: <span className="font-semibold">{previousStop.name}</span></p>}
-                        {nextStop && <p>Next stop: <span className="font-semibold">{nextStop.name}</span></p>}
-                    </div>
-                </CardContent>
             </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                        <MapPin className="text-primary" /> Stops
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                     <ul className="space-y-2">
-                        {route.stops.map((stop, index) => (
-                        <li key={stop.id} className={`flex items-center justify-between text-sm p-2 rounded-md ${index === nextStopIndex ? 'bg-primary/20' : ''}`}>
-                            <span className={`font-medium ${index === nextStopIndex ? 'text-primary' : 'text-foreground'}`}>{index + 1}. {stop.name}</span>
-                            <div className="flex items-center gap-1.5 text-muted-foreground">
-                                <Clock className="w-3.5 h-3.5" />
-                                <span>{stop.scheduledTime}</span>
-                            </div>
-                        </li>
-                        ))}
-                    </ul>
-                </CardContent>
-            </Card>
-
-
-        </aside>
-        <div className="lg:col-span-2 xl:col-span-3">
-          <BusMap route={route} />
+            <RouteTimeline route={route} initialBus={bus} />
         </div>
       </main>
     </div>
