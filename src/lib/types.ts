@@ -2,7 +2,10 @@ export interface BusStop {
   id: string;
   name: string;
   position: { x: number; y: number }; // Using x/y for placeholder map
-  scheduledTime: string; // e.g., "10:05 AM"
+  scheduledArrivalTime: string; // e.g., "10:05 AM"
+  scheduledDepartureTime: string; // e.g., "10:06 AM"
+  actualArrivalTime?: string;
+  actualDepartureTime?: string;
 }
 
 export interface Bus {

@@ -7,12 +7,12 @@ export const routes: Route[] = [
     from: 'Guntur',
     to: 'Tenali',
     stops: [
-      { id: 'stop-1-1', name: 'Central Station', position: { x: 10, y: 15 }, scheduledTime: '10:00 AM' },
-      { id: 'stop-1-2', name: 'City Hall', position: { x: 30, y: 50 }, scheduledTime: '10:10 AM' },
-      { id: 'stop-1-3', name: 'Grand Library', position: { x: 60, y: 70 }, scheduledTime: '10:20 AM' },
-      { id: 'stop-1-4', name: 'Arts Museum', position: { x: 80, y: 40 }, scheduledTime: '10:30 AM' },
-      { id: 'stop-1-5', name: 'Market Square', position: { x: 50, y: 10 }, scheduledTime: '10:40 AM' },
-      { id: 'stop-1-6', name: 'Central Station', position: { x: 10, y: 15 }, scheduledTime: '10:50 AM' },
+      { id: 'stop-1-1', name: 'Central Station', position: { x: 10, y: 15 }, scheduledArrivalTime: '10:00 AM', scheduledDepartureTime: '10:02 AM', actualArrivalTime: '10:00 AM', actualDepartureTime: '10:02 AM' },
+      { id: 'stop-1-2', name: 'City Hall', position: { x: 30, y: 50 }, scheduledArrivalTime: '10:10 AM', scheduledDepartureTime: '10:12 AM', actualArrivalTime: '10:13 AM', actualDepartureTime: '10:14 AM' },
+      { id: 'stop-1-3', name: 'Grand Library', position: { x: 60, y: 70 }, scheduledArrivalTime: '10:20 AM', scheduledDepartureTime: '10:22 AM' },
+      { id: 'stop-1-4', name: 'Arts Museum', position: { x: 80, y: 40 }, scheduledArrivalTime: '10:30 AM', scheduledDepartureTime: '10:32 AM' },
+      { id: 'stop-1-5', name: 'Market Square', position: { x: 50, y: 10 }, scheduledArrivalTime: '10:40 AM', scheduledDepartureTime: '10:42 AM' },
+      { id: 'stop-1-6', name: 'Central Station', position: { x: 10, y: 15 }, scheduledArrivalTime: '10:50 AM', scheduledDepartureTime: '10:50 AM' },
     ],
     buses: [
       { 
@@ -21,8 +21,8 @@ export const routes: Route[] = [
         capacity: 50, 
         passengers: 25, 
         position: { x: 20, y: 32.5 }, 
-        stopIndex: 1,
-        lastStopId: 'stop-1-1',
+        stopIndex: 2,
+        lastStopId: 'stop-1-2',
         currentLocation: { latitude: 34.0522, longitude: -118.2437 },
       },
       { 
@@ -31,8 +31,8 @@ export const routes: Route[] = [
         capacity: 50, 
         passengers: 40, 
         position: { x: 70, y: 55 }, 
-        stopIndex: 3,
-        lastStopId: 'stop-1-3',
+        stopIndex: 4,
+        lastStopId: 'stop-1-4',
         currentLocation: { latitude: 34.0530, longitude: -118.2445 },
       },
     ],
@@ -43,11 +43,11 @@ export const routes: Route[] = [
     from: 'Guntur',
     to: 'Tenali',
     stops: [
-      { id: 'stop-2-1', name: 'University Campus', position: { x: 20, y: 80 }, scheduledTime: '08:00 AM' },
-      { id: 'stop-2-2', name: 'Student Dorms', position: { x: 40, y: 85 }, scheduledTime: '08:05 AM' },
-      { id: 'stop-2-3', name: 'Science Park', position: { x: 65, y: 65 }, scheduledTime: '08:15 AM' },
-      { id: 'stop-2-4', name: 'Downtown Mall', position: { x: 85, y: 20 }, scheduledTime: '08:30 AM' },
-      { id: 'stop-2-5', name: 'Central Station', position: { x: 10, y: 15 }, scheduledTime: '08:45 AM' },
+      { id: 'stop-2-1', name: 'University Campus', position: { x: 20, y: 80 }, scheduledArrivalTime: '08:00 AM', scheduledDepartureTime: '08:02 AM', actualArrivalTime: '08:01 AM', actualDepartureTime: '08:02 AM'},
+      { id: 'stop-2-2', name: 'Student Dorms', position: { x: 40, y: 85 }, scheduledArrivalTime: '08:05 AM', scheduledDepartureTime: '08:07 AM' },
+      { id: 'stop-2-3', name: 'Science Park', position: { x: 65, y: 65 }, scheduledArrivalTime: '08:15 AM', scheduledDepartureTime: '08:17 AM' },
+      { id: 'stop-2-4', name: 'Downtown Mall', position: { x: 85, y: 20 }, scheduledArrivalTime: '08:30 AM', scheduledDepartureTime: '08:32 AM' },
+      { id: 'stop-2-5', name: 'Central Station', position: { x: 10, y: 15 }, scheduledArrivalTime: '08:45 AM', scheduledDepartureTime: '08:45 AM' },
     ],
     buses: [
       { 
@@ -68,9 +68,9 @@ export const routes: Route[] = [
     from: 'Tenali',
     to: 'Guntur',
     stops: [
-        { id: 'stop-3-1', name: 'International Airport', position: { x: 90, y: 90 }, scheduledTime: '12:00 PM' },
-        { id: 'stop-3-2', name: 'Convention Center', position: { x: 50, y: 50 }, scheduledTime: '12:20 PM' },
-        { id: 'stop-3-3', name: 'Central Station', position: { x: 10, y: 15 }, scheduledTime: '12:35 PM' },
+        { id: 'stop-3-1', name: 'International Airport', position: { x: 90, y: 90 }, scheduledArrivalTime: '12:00 PM', scheduledDepartureTime: '12:05 PM', actualArrivalTime: '11:58 PM', actualDepartureTime: '12:06 PM' },
+        { id: 'stop-3-2', name: 'Convention Center', position: { x: 50, y: 50 }, scheduledArrivalTime: '12:20 PM', scheduledDepartureTime: '12:22 PM' },
+        { id: 'stop-3-3', name: 'Central Station', position: { x: 10, y: 15 }, scheduledArrivalTime: '12:35 PM', scheduledDepartureTime: '12:35 PM' },
     ],
     buses: [
         { 

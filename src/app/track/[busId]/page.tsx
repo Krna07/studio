@@ -24,8 +24,11 @@ export default function TrackPage() {
       for (const r of routes) {
         const foundBus = r.buses.find(b => b.id === busId);
         if (foundBus) {
-          setBus(foundBus);
-          setRoute(r);
+          // Deep copy to prevent modifying original data across sessions
+          const routeCopy = JSON.parse(JSON.stringify(r));
+          const busCopy = routeCopy.buses.find((b: Bus) => b.id === busId);
+          setBus(busCopy);
+          setRoute(routeCopy);
           break;
         }
       }
