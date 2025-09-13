@@ -1,3 +1,6 @@
+import { Dashboard } from "@/components/dashboard";
+import { routes } from "@/lib/data";
+
 export default function Home() {
-  return <></>;
+  return <Dashboard initialRoutes={routes} />;
 }
