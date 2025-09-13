@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import type { Route, Bus, BusStop } from '@/lib/types';
-import { Bus as BusIcon, Clock, CheckCircle, AlertCircle, Gauge } from 'lucide-react';
+import { Bus as BusIcon, Clock, CheckCircle, AlertCircle, Gauge, Milestone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { differenceInMinutes, parse, format, addMinutes } from 'date-fns';
@@ -12,7 +12,7 @@ interface RouteTimelineProps {
   initialBus: Bus;
 }
 
-const STOP_ITEM_HEIGHT = 96; // height of each stop item in pixels
+const STOP_ITEM_HEIGHT = 112; // height of each stop item in pixels
 
 const timeToDate = (timeString: string) => parse(timeString, 'hh:mm a', new Date());
 
@@ -26,26 +26,43 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
   useEffect(() => {
     let lastUpdateTime = performance.now();
     let currentProgress = 0;
-    const journeyTimeBetweenStops = 10000; // 10 seconds for simulation
-    const distanceBetweenStopsKm = 2; // Simulated distance in km
-
+    
+    // Simulate a more realistic journey time. ~30-40km/h average.
+    // This will be based on distance now.
+    const averageSpeedKmh = 35;
+    
     const animate = (timestamp: number) => {
       const deltaTime = timestamp - lastUpdateTime;
       lastUpdateTime = timestamp;
+      
+      const currentStopIndex = bus.stopIndex;
+      const lastStopIndex = currentStopIndex - 1;
+      
+      if (currentStopIndex >= route.stops.length || lastStopIndex < 0) {
+        setSpeed(0);
+        return;
+      }
+      
+      const lastStop = route.stops[lastStopIndex];
+      const nextStop = route.stops[currentStopIndex];
+      
+      const distanceBetweenStopsKm = (nextStop.distanceFromStart || 0) - (lastStop.distanceFromStart || 0);
+      
+      // Time in hours to travel between stops at average speed, then convert to ms
+      const journeyTimeBetweenStops = (distanceBetweenStopsKm / averageSpeedKmh) * 3600 * 1000;
 
       currentProgress += deltaTime;
       const progressPercentage = Math.min(currentProgress / journeyTimeBetweenStops, 1);
       
       setProgress(progressPercentage);
       
-      const journeyTimeSeconds = journeyTimeBetweenStops / 1000;
-      const currentSpeedKmh = (distanceBetweenStopsKm / journeyTimeSeconds) * 3600;
-      setSpeed(Math.round(currentSpeedKmh));
+      // Fluctuate speed for realism
+      const currentSpeedKmh = averageSpeedKmh + (Math.sin(timestamp / 2000) * 10);
+      setSpeed(Math.max(0, Math.round(currentSpeedKmh)));
 
       const remainingDistanceKm = distanceBetweenStopsKm * (1 - progressPercentage);
       const remainingTimeSeconds = (remainingDistanceKm / currentSpeedKmh) * 3600;
       setEta(addMinutes(new Date(), remainingTimeSeconds / 60));
-
 
       if (progressPercentage >= 1) {
         currentProgress = 0;
@@ -56,11 +73,11 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
               const newBusState = { ...prevBus, stopIndex: nextStopIndex };
               
               // Simulate actual arrival time
-              const nextStop = route.stops[nextStopIndex];
-              const scheduledArrival = timeToDate(nextStop.scheduledArrivalTime);
-              const delay = Math.random() > 0.7 ? Math.floor(Math.random() * 5) : 0; // 30% chance of delay
+              const newlyArrivedStop = route.stops[prevBus.stopIndex];
+              const scheduledArrival = timeToDate(newlyArrivedStop.scheduledArrivalTime);
+              const delay = Math.random() > 0.7 ? Math.floor(Math.random() * 5) : -Math.floor(Math.random() * 2); // 30% chance of delay, or early
               const actualArrival = addMinutes(scheduledArrival, delay);
-              nextStop.actualArrivalTime = format(actualArrival, 'hh:mm a');
+              newlyArrivedStop.actualArrivalTime = format(actualArrival, 'hh:mm a');
               
               return newBusState;
             }
@@ -95,7 +112,8 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
       const actual = timeToDate(stop.actualArrivalTime);
       const diff = differenceInMinutes(actual, scheduled);
 
-      if (diff <= 0) return { text: 'Arrived', color: 'text-accent', icon: <CheckCircle className="w-3.5 h-3.5" /> };
+      if (diff < -1) return { text: `Arrived ${Math.abs(diff)} min early`, color: 'text-accent', icon: <CheckCircle className="w-3.5 h-3.5" /> };
+      if (diff <= 1) return { text: 'Arrived on time', color: 'text-accent', icon: <CheckCircle className="w-3.5 h-3.5" /> };
       return { text: `Delayed by ${diff} min`, color: 'text-destructive', icon: <AlertCircle className="w-3.5 h-3.5" /> };
     }
     if (index === bus.stopIndex) {
@@ -123,6 +141,9 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
         {route.stops.map((stop, index) => {
           const status = getStatus(stop, index);
           const hasPassed = index < bus.stopIndex;
+          const distance = stop.distanceFromStart !== undefined && index > 0 
+            ? (stop.distanceFromStart - (route.stops[index-1].distanceFromStart || 0)).toFixed(1)
+            : null;
           
           return (
             <div key={stop.id} className="flex items-start gap-4" style={{ minHeight: `${STOP_ITEM_HEIGHT}px` }}>
@@ -143,7 +164,7 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
                 )}>
                   {stop.name}
                 </p>
-                <div className="text-xs text-muted-foreground flex gap-4">
+                <div className="text-xs text-muted-foreground flex items-center gap-4">
                     <div className="flex items-center gap-1.5">
                        <p>Arr: <span className={cn(hasPassed && stop.actualArrivalTime && 'line-through')}>{stop.scheduledArrivalTime}</span> {hasPassed && stop.actualArrivalTime && <span className="font-semibold text-foreground">{stop.actualArrivalTime}</span>}</p>
                     </div>
@@ -151,6 +172,12 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
                        <p>Dep: <span>{stop.scheduledDepartureTime}</span></p>
                     </div>
                 </div>
+                {distance && (
+                  <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-1">
+                    <Milestone className="w-3 h-3" />
+                    <span>{distance} km to next stop</span>
+                  </div>
+                )}
                  {status && (
                     <div className={cn("flex items-center gap-1.5 text-xs font-medium mt-1", status.color)}>
                         {status.icon}

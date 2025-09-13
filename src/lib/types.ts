@@ -6,6 +6,7 @@ export interface BusStop {
   scheduledDepartureTime: string; // e.g., "10:06 AM"
   actualArrivalTime?: string;
   actualDepartureTime?: string;
+  distanceFromStart?: number; // in kilometers
 }
 
 export interface Bus {
