@@ -21,103 +21,83 @@ const timeToDate = (timeString: string) => {
 
 export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
   const [bus, setBus] = useState(initialBus);
-  const [progress, setProgress] = useState(0); // 0 to 1, progress between stops
+  const [progress, setProgress] = useState(0);
   const [eta, setEta] = useState<Date | null>(null);
-  const [speed, setSpeed] = useState(0); // in km/h
+  const [speed, setSpeed] = useState(0);
   const animationFrameId = useRef<number>();
   const journeyProgressRef = useRef({ lastUpdateTime: performance.now(), journeyTimeElapsed: 0 });
 
-  useEffect(() => {
-    // Reset journey progress when bus or route changes
-    journeyProgressRef.current = { lastUpdateTime: performance.now(), journeyTimeElapsed: 0 };
-    setBus(initialBus);
-    setProgress(0);
-    if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
-    animationFrameId.current = requestAnimationFrame(animate);
-    
-    // an empty function is returned here because the animate function is defined below, which is not in scope.
-    // The cleanup is handled in the main useEffect return.
-  }, [route, initialBus]);
-
-
   const animate = (timestamp: number) => {
-      const { lastUpdateTime, journeyTimeElapsed } = journeyProgressRef.current;
-      const deltaTime = timestamp - lastUpdateTime;
-      journeyProgressRef.current.lastUpdateTime = timestamp;
+    const { lastUpdateTime } = journeyProgressRef.current;
+    const deltaTime = timestamp - lastUpdateTime;
+    journeyProgressRef.current.lastUpdateTime = timestamp;
 
-      const currentStopIndex = bus.stopIndex;
+    setBus(prevBus => {
+      let { stopIndex, journeyProgress } = prevBus;
+
+      const currentStopIndex = stopIndex;
       const lastStopIndex = currentStopIndex - 1;
 
       if (currentStopIndex >= route.stops.length || lastStopIndex < 0) {
         setSpeed(0);
-        if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
-        return; // End of route
+        setEta(null);
+        if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+        return prevBus;
       }
-      
+
       const lastStop = route.stops[lastStopIndex];
       const nextStop = route.stops[currentStopIndex];
       const distanceBetweenStopsKm = (nextStop.distanceFromStart || 0) - (lastStop.distanceFromStart || 0);
+      const averageSpeedKmh = 35 + (Math.sin(timestamp / 5000) * 15);
+      setSpeed(Math.max(0, Math.round(averageSpeedKmh)));
 
-      const averageSpeedKmh = 35; // Target average speed
-      
-      if (distanceBetweenStopsKm <= 0) {
-        setProgress(1);
-      } else {
-        const journeyTimeBetweenStopsMs = (distanceBetweenStopsKm / averageSpeedKmh) * 3600 * 1000;
-        
-        const newJourneyTimeElapsed = journeyTimeElapsed + deltaTime;
-        journeyProgressRef.current.journeyTimeElapsed = newJourneyTimeElapsed;
-        
-        const progressPercentage = Math.min(newJourneyTimeElapsed / journeyTimeBetweenStopsMs, 1);
+      if (distanceBetweenStopsKm > 0) {
+        const distanceCoveredInFrame = (averageSpeedKmh * (deltaTime / (1000 * 3600)));
+        journeyProgress = (journeyProgress || 0) + distanceCoveredInFrame;
+
+        const progressPercentage = Math.min(journeyProgress / distanceBetweenStopsKm, 1);
         setProgress(progressPercentage);
-        
-        const currentSpeedKmh = averageSpeedKmh + (Math.sin(timestamp / 2000) * 10);
-        setSpeed(Math.max(0, Math.round(currentSpeedKmh)));
 
-        const remainingDistanceKm = distanceBetweenStopsKm * (1 - progressPercentage);
-        
-        if (currentSpeedKmh > 0) {
-            const remainingTimeHours = remainingDistanceKm / currentSpeedKmh;
-            const remainingTimeMinutes = remainingTimeHours * 60;
-            setEta(addMinutes(new Date(), remainingTimeMinutes));
+        const remainingDistanceKm = distanceBetweenStopsKm - journeyProgress;
+        if (averageSpeedKmh > 0) {
+          const remainingTimeHours = remainingDistanceKm / averageSpeedKmh;
+          setEta(addMinutes(new Date(), remainingTimeHours * 60));
         } else {
-            setEta(null);
+          setEta(null);
         }
 
         if (progressPercentage >= 1) {
-          // Reached the next stop
-          journeyProgressRef.current.journeyTimeElapsed = 0; // Reset for next leg
-          setSpeed(0);
-          setProgress(0);
-          
-          setBus(prevBus => {
-              const nextStopIndex = (prevBus.stopIndex + 1);
-              if (nextStopIndex < route.stops.length) {
-                const newlyArrivedStop = route.stops[prevBus.stopIndex];
-                if (newlyArrivedStop) {
-                    const scheduledArrival = timeToDate(newlyArrivedStop.scheduledArrivalTime);
-                    // Simulate delay/early arrival
-                    const delay = Math.random() > 0.7 ? Math.floor(Math.random() * 5) : -Math.floor(Math.random() * 2); 
-                    const actualArrival = addMinutes(scheduledArrival, delay);
-                    newlyArrivedStop.actualArrivalTime = format(actualArrival, 'hh:mm a');
-                }
-                
-                return { ...prevBus, stopIndex: nextStopIndex };
-              }
-              // End of the route
-              if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
-              return prevBus;
-          });
-          return; // Skip requesting another frame until state is updated
+          const newlyArrivedStop = route.stops[stopIndex];
+          if (newlyArrivedStop) {
+              const scheduledArrival = timeToDate(newlyArrivedStop.scheduledArrivalTime);
+              const delay = Math.random() > 0.7 ? Math.floor(Math.random() * 5) : -Math.floor(Math.random() * 2); 
+              const actualArrival = addMinutes(scheduledArrival, delay);
+              newlyArrivedStop.actualArrivalTime = format(actualArrival, 'hh:mm a');
+          }
+          return { ...prevBus, stopIndex: stopIndex + 1, journeyProgress: 0 };
         }
+      } else {
+        setProgress(1);
+         if (stopIndex + 1 < route.stops.length) {
+            return { ...prevBus, stopIndex: stopIndex + 1, journeyProgress: 0 };
+         }
       }
       
       animationFrameId.current = requestAnimationFrame(animate);
-    };
+      return { ...prevBus, journeyProgress };
+    });
+  };
 
   useEffect(() => {
-    // This effect now correctly depends on `bus` and will re-run `animate`
-    if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+    setBus(initialBus);
+    setProgress(0);
+    setEta(null);
+    setSpeed(0);
+    journeyProgressRef.current = { lastUpdateTime: performance.now(), journeyTimeElapsed: 0 };
+
+    if (animationFrameId.current) {
+      cancelAnimationFrame(animationFrameId.current);
+    }
     animationFrameId.current = requestAnimationFrame(animate);
 
     return () => {
@@ -125,7 +105,8 @@ export function RouteTimeline({ route, initialBus }: RouteTimelineProps) {
         cancelAnimationFrame(animationFrameId.current);
       }
     };
-  }, [bus, route.stops]);
+  }, [route, initialBus]);
+
 
   const lastPassedStopIndex = bus.stopIndex - 1;
   const busPosition = (lastPassedStopIndex) * STOP_ITEM_HEIGHT + (STOP_ITEM_HEIGHT * progress);

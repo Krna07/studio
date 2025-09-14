@@ -21,6 +21,7 @@ export interface Bus {
     latitude: number;
     longitude: number;
   };
+  journeyProgress?: number;
 }
 
 export interface Route {
